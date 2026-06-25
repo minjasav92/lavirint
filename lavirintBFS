@@ -1,0 +1,129 @@
+import pygame
+import sys
+from collections import deque
+VELICINA_POLJA = 100
+
+
+class Polje:
+    def __init__(self, red, kolona, vrednost):
+        self.red = red
+        self.kolona = kolona
+        self.vrednost = vrednost
+        self.poseccen= False
+        self.prethodni = None
+    def draw(self, screen):
+        x = self.kolona*VELICINA_POLJA
+        y = self.red*VELICINA_POLJA
+        if self.vrednost == '#':
+            color=(0,0,0)       
+        elif self.vrednost == 'S':
+            color=(255,0,0)  
+        elif self.vrednost=='*':
+            color=(0,255,255)   
+        elif self.vrednost == 'E':
+
+            color=(0,255, 0)   
+        elif self.poseccen: 
+            color = (255,250,0)
+ 
+        else:
+            color=(255,255, 255) 
+        pygame.draw.rect(screen, color, (x, y, VELICINA_POLJA, VELICINA_POLJA))
+        pygame.draw.rect(screen, (200, 200, 200), (x, y, VELICINA_POLJA, VELICINA_POLJA), 1)
+class Maze:
+    def __init__(self, matrica):
+        self.redovi = len(matrica)
+        self.kolone = len(matrica[0])
+        self.mreza =[
+            [Polje(i, j, matrica[i][j]) for j in range(self.kolone)]
+            for i in range(self.redovi)
+        ]
+        self.pocinje = None
+        self.kraj= None
+        self.nadjenput()
+    def nadjenput(self):
+        for red in self.mreza:
+            for polje in red:
+                if polje.vrednost == 'S':
+                    self.start = polje
+                elif polje.vrednost == 'E':
+                    self.end = polje
+    def susedi(self, polje):
+        tr_red=polje.red
+        tr_kol=polje.kolona
+        komsije=[]
+        smerovi=[(1,0), (-1, 0),(0,1),(0,-1)] # dole, gore, levo, desno
+        for smer_za_red, smer_za_kolonu in smerovi:
+            komsija_po_redu=tr_red+smer_za_red
+            komsija_po_koloni=tr_kol+smer_za_kolonu 
+            if 0<=komsija_po_redu<self.redovi and 0<=komsija_po_koloni<self.kolone:
+                komsa=self.mreza[komsija_po_redu][komsija_po_koloni]
+                if komsa.vrednost !='#':
+                    komsije.append(komsa)
+        return komsije
+    def bfs(self, red):
+        if  not red:
+            return False 
+        trenutni=red.popleft()
+        if trenutni==self.end:
+            self.cosak_ili_poslendji()
+            return False
+        for komsija in self.susedi(trenutni):
+              if not komsija.poseccen:
+                komsija.poseccen = True
+                komsija.prethodni = trenutni
+        
+                red.append(komsija)
+        return True
+    def cosak_ili_poslendji(self):
+        trenutni = self.end.prethodni
+        while trenutni and trenutni != self.start:
+                trenutni.vrednost = '*'
+                trenutni = trenutni.prethodni
+    
+    def slika(self, prozor):
+        for red in self.mreza:
+            for polje in red:
+                polje.draw(prozor)
+def main():
+    pygame.init()
+    lavirint = [
+    list("S##...#..##...."),
+    list("....#.#.....##."),
+    list(".#............."),
+    list("....##.###...."),
+    list("#.#....######.."),
+    list("..#.##......##."),
+    list(".......###.###."),
+    list("##.##.........E"),
+    ]
+
+    maze = Maze(lavirint)
+    visina = VELICINA_POLJA * maze.redovi
+    sirina = VELICINA_POLJA * maze.kolone
+
+    screen = pygame.display.set_mode((sirina, visina))
+    pygame.display.set_caption("Maze")
+    izvrsavanje = True
+    resavanje=True
+    ekran=pygame.display.set_mode((sirina, visina))
+    clock=pygame.time.Clock()
+
+    red = deque([maze.start])
+    maze.start.poseccen = True
+
+    while izvrsavanje:
+        for x in pygame.event.get():
+            if x.type==pygame.QUIT:
+                izvrsavanje = False
+        if resavanje:
+            resavanje=maze.bfs(red)
+        screen.fill((255,255,255))
+        maze.slika(screen )
+        pygame.display.flip()
+        clock.tick(5)
+
+    pygame.quit()
+    sys.exit()
+
+main()
